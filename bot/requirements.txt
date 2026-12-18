@@ -1,0 +1,8 @@
+aiogram==3.17.0
+SQLAlchemy==2.0.38
+alembic==1.14.1
+psycopg[binary]==3.2.5
+pytest==8.3.4
+Pillow==11.1.0
+arabic-reshaper==3.0.0
+python-bidi==0.6.6

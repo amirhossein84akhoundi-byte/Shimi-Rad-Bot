@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: shimirad
+      POSTGRES_USER: shimirad
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shimirad -d shimirad"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  bot:
+    build: .
+    environment:
+      BOT_TOKEN: ${BOT_TOKEN:?Set BOT_TOKEN in .env}
+      ADMIN_IDS: ${ADMIN_IDS:?Set ADMIN_IDS in .env}
+      CARD_NUMBER: ${CARD_NUMBER:?Set CARD_NUMBER in .env}
+      CARD_HOLDER: ${CARD_HOLDER:-}
+      DATABASE_URL: postgresql+psycopg://shimirad:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/shimirad
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+  worker:
+    build: .
+    command: ["sh", "-c", "alembic upgrade head && python -m shimirad.worker"]
+    environment:
+      BOT_TOKEN: ${BOT_TOKEN:?Set BOT_TOKEN in .env}
+      ADMIN_IDS: ${ADMIN_IDS:-}
+      CARD_NUMBER: ${CARD_NUMBER:-}
+      CARD_HOLDER: ${CARD_HOLDER:-}
+      BROADCAST_BATCH: ${BROADCAST_BATCH:-20}
+      BROADCAST_PAUSE: ${BROADCAST_PAUSE:-0.05}
+      BROADCAST_INTERVAL: ${BROADCAST_INTERVAL:-5}
+      REMINDER_INTERVAL: ${REMINDER_INTERVAL:-60}
+      REMINDER_STUCK_SECONDS: ${REMINDER_STUCK_SECONDS:-600}
+      DATABASE_URL: postgresql+psycopg://shimirad:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/shimirad
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  postgres_data:
